@@ -14,16 +14,20 @@ import ProductCard, { type Product } from "@/components/products/product-card";
 
 type SortOption = "newest" | "price-asc" | "price-desc" | "popular";
 
+const PAGE_SIZE = 20;
+
 interface ProductsCatalogProps {
   products: Product[];
 }
 
 const CATEGORY_TAGS = [
   { id: "all", label: "همه کالاها" },
-  { id: "mobile", label: "موبایل و تبلت", match: ["samsung", "iphone", "xiaomi", "گوشی", "موبایل"] },
+  { id: "mobile", label: "موبایل و تبلت", match: ["samsung", "iphone", "xiaomi", "ipad", "گوشی", "موبایل", "تبلت"] },
   { id: "laptop", label: "لپ‌تاپ و کامپیوتر", match: ["macbook", "laptop", "asus", "لپ‌تاپ", "کامپیوتر"] },
-  { id: "audio", label: "هدفون و صوتی", match: ["airpods", "headphone", "speaker", "هدفون", "اسپیکر", "هندزفری"] },
+  { id: "audio", label: "هدفون و صوتی", match: ["airpods", "headphone", "speaker", "هدفون", "اسپیکر", "هندزفری", "ایرپاد"] },
   { id: "gadget", label: "ساعت و گجت‌ها", match: ["watch", "band", "ساعت", "مچ‌بند"] },
+  { id: "gaming", label: "کنسول و گیمینگ", match: ["playstation", "xbox", "nintendo", "quest", "کنسول", "دسته بازی"] },
+  { id: "accessory", label: "لوازم جانبی", match: ["mouse", "keyboard", "ماوس", "کیبورد", "پاوربانک", "دوربین", "کوادکوپتر"] },
 ];
 
 export default function ProductsCatalog({ products }: ProductsCatalogProps) {
@@ -74,6 +78,12 @@ export default function ProductsCatalog({ products }: ProductsCatalogProps) {
         });
     }
   }, [filteredProducts, sortBy]);
+
+  // با تغییر فیلتر یا مرتب‌سازی، نمایش دوباره از ۲۰ کالای اول شروع می‌شود
+  const filterKey = `${searchQuery}|${selectedCategory}|${sortBy}`;
+  const [shown, setShown] = useState({ key: filterKey, count: PAGE_SIZE });
+  const visibleCount = shown.key === filterKey ? shown.count : PAGE_SIZE;
+  const visibleProducts = sortedProducts.slice(0, visibleCount);
 
   const handleClearFilters = () => {
     setSearchQuery("");
@@ -178,7 +188,7 @@ export default function ProductsCatalog({ products }: ProductsCatalogProps) {
         <div>
           <span>نمایش </span>
           <span className="font-bold text-foreground">
-            {sortedProducts.length.toLocaleString("fa-IR")}
+            {visibleProducts.length.toLocaleString("fa-IR")}
           </span>
           <span> از مجموع </span>
           <span className="font-bold text-foreground">
@@ -211,9 +221,22 @@ export default function ProductsCatalog({ products }: ProductsCatalogProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 md:gap-6">
-          {sortedProducts.map((product) => (
+          {visibleProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
+        </div>
+      )}
+
+      {visibleCount < sortedProducts.length && (
+        <div className="flex justify-center pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShown({ key: filterKey, count: visibleCount + PAGE_SIZE })}
+            className="rounded-2xl px-8 h-11 text-sm font-bold cursor-pointer"
+          >
+            نمایش بیشتر ({(sortedProducts.length - visibleCount).toLocaleString("fa-IR")} کالای دیگر)
+          </Button>
         </div>
       )}
     </div>

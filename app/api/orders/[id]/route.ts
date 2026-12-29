@@ -109,15 +109,54 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     );
   }
 
+  const newStatus = validation.data.status;
+
   try {
-    const updatedOrder = await prisma.order.update({
+    const existing = await prisma.order.findUnique({
       where: { id: orderId },
-      data: {
-        status: validation.data.status,
-      },
-      include: {
-        items: true,
-      },
+      include: { items: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "سفارش مورد نظر یافت نشد" },
+        { status: 404 }
+      );
+    }
+
+    // موجودی کالاهای سفارش لغوشده برگشت خورده؛ برگرداندن آن به جریان باعث ناهمخوانی انبار می‌شود
+    if (existing.status === "CANCELLED" && newStatus !== "CANCELLED") {
+      return NextResponse.json(
+        { error: "سفارش لغوشده قابل بازگردانی نیست" },
+        { status: 400 }
+      );
+    }
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      // فقط درخواستی که واقعاً وضعیت را به لغو تغییر داد موجودی را برمی‌گرداند (جلوگیری از برگشت دوباره)
+      const { count: justCancelled } =
+        newStatus === "CANCELLED"
+          ? await tx.order.updateMany({
+              where: { id: orderId, status: { not: "CANCELLED" } },
+              data: { status: "CANCELLED" },
+            })
+          : { count: 0 };
+
+      if (justCancelled === 1) {
+        for (const item of existing.items) {
+          if (item.productId === null) continue; // محصول حذف شده است
+          await tx.product.updateMany({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+      }
+
+      return tx.order.update({
+        where: { id: orderId },
+        data: { status: newStatus },
+        include: { items: true },
+      });
     });
 
     return NextResponse.json(

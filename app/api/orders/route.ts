@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { verifyApiAuth } from "@/lib/session";
 import { createOrderSchema } from "@/lib/validations/order";
 
+class OutOfStockError extends Error {
+  constructor(public productName: string) {
+    super(`Out of stock: ${productName}`);
+  }
+}
+
 /**
  * GET /api/orders
  * دریافت سفارشات:
@@ -127,6 +133,17 @@ export async function POST(request: Request) {
 
     // ۶. اجرای تراکنش اتمیک (Prisma Transaction) برای ذخیره همزمان Order و OrderItemها
     const createdOrder = await prisma.$transaction(async (tx) => {
+      // کسر اتمیک موجودی: شرط stock >= quantity جلوی فروش بیش از موجودی را در درخواست‌های همزمان می‌گیرد
+      for (const item of orderItemsSnapshot) {
+        const { count } = await tx.product.updateMany({
+          where: { id: item.productId, stock: { gte: item.quantity } },
+          data: { stock: { decrement: item.quantity } },
+        });
+        if (count === 0) {
+          throw new OutOfStockError(item.productName);
+        }
+      }
+
       return await tx.order.create({
         data: {
           userId: user.id, // استفاده از شناسه نشست سرور (نه داده ارسالی کلاینت)
@@ -154,6 +171,12 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof OutOfStockError) {
+      return NextResponse.json(
+        { error: `موجودی کالای «${error.productName}» کافی نیست. لطفاً تعداد را در سبد خرید کم کنید.` },
+        { status: 409 }
+      );
+    }
     console.error("Order creation transaction error:", error);
     return NextResponse.json(
       { error: "خطایی در پردازش و ذخیره سفارش رخ داد. لطفاً مجدداً تلاش نمایید." },

@@ -43,7 +43,7 @@ export default function Navbar() {
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // وضعیت جستجوی زنده و کلید میانبر Ctrl+K
+  // وضعیت جستجوی زنده
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [products, setProducts] = useState<SearchProduct[]>([]);
@@ -56,7 +56,7 @@ export default function Navbar() {
   const navLinks = useMemo(() => {
     const links = [...BASE_NAV_LINKS];
     if (session?.user?.role === "ADMIN") {
-      links.push({ label: "پنل مدیریت", href: "/admin/products", badge: "مدیر" });
+      links.push({ label: "پنل مدیریت", href: "/admin", badge: "مدیر" });
     }
     return links;
   }, [session?.user?.role]);
@@ -81,20 +81,10 @@ export default function Navbar() {
     }
   };
 
-  // فعال‌سازی کلید میانبر Ctrl+K (و Cmd+K در مک) برای تمرکز روی جستجوی فروشگاه
+  // بستن نتایج جستجو با کلید Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault(); // جلوگیری از باز شدن جستجوی پیش‌فرض مرورگر کروم
-        setIsVisible(true);
-        setIsSearchOpen(true);
-        void ensureProductsLoaded();
-
-        requestAnimationFrame(() => {
-          searchInputRef.current?.focus();
-          searchInputRef.current?.select();
-        });
-      } else if (e.key === "Escape") {
+      if (e.key === "Escape") {
         setIsSearchOpen(false);
         searchInputRef.current?.blur();
       }
@@ -102,7 +92,6 @@ export default function Navbar() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // بستن لیست نتایج با کلیک خارج از کادر جستجو
@@ -248,7 +237,7 @@ export default function Navbar() {
               className="h-9 w-full rounded-xl border-border/80 bg-muted/40 pr-9 pl-14 text-xs transition focus:bg-background focus:ring-2 focus:ring-primary/20"
               type="search"
             />
-            {searchQuery ? (
+            {searchQuery && (
               <button
                 type="button"
                 onClick={() => {
@@ -260,13 +249,6 @@ export default function Navbar() {
               >
                 <X className="size-3.5" />
               </button>
-            ) : (
-              <kbd
-                className="pointer-events-none absolute left-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/80 bg-background/80 px-1.5 py-0.5 text-[10px] text-muted-foreground lg:inline-block"
-                dir="ltr"
-              >
-                Ctrl+K
-              </kbd>
             )}
 
             {/* دراپ‌داون نتایج زنده جستجو */}

@@ -23,6 +23,7 @@ export type AdminProduct = {
   name: string;
   description: string | null;
   price: number;
+  stock: number;
   image: string | null;
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -48,6 +49,7 @@ function ProductFormInner({
   // راه‌اندازی استیت‌ها مستقیماً از مقادیر اولیه
   const [name, setName] = useState(productToEdit?.name || "");
   const [price, setPrice] = useState(productToEdit?.price ? String(productToEdit.price) : "");
+  const [stock, setStock] = useState(String(productToEdit?.stock ?? 0));
   const [description, setDescription] = useState(productToEdit?.description || "");
   const [image, setImage] = useState(productToEdit?.image || "");
 
@@ -162,17 +164,25 @@ function ProductFormInner({
       return;
     }
 
+    const numericStock = Number(stock);
+    if (stock === "" || !Number.isInteger(numericStock) || numericStock < 0) {
+      setFieldErrors({ stock: ["موجودی باید یک عدد صحیح صفر یا بیشتر باشد"] });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const payload: {
         name: string;
         price: number;
+        stock: number;
         description?: string;
         image?: string;
       } = {
         name: trimmedName,
         price: numericPrice,
+        stock: numericStock,
       };
 
       if (description.trim()) {
@@ -297,6 +307,26 @@ function ProductFormInner({
           />
           {fieldErrors.price && (
             <p className="text-[11px] font-medium text-destructive">{fieldErrors.price[0]}</p>
+          )}
+        </div>
+
+        {/* موجودی انبار */}
+        <div className="space-y-1.5">
+          <Label htmlFor="product-stock" className="text-xs font-semibold text-foreground">
+            موجودی انبار (عدد) <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="product-stock"
+            type="number"
+            min={0}
+            placeholder="مثال: 25"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+            disabled={isSubmitting}
+            className={fieldErrors.stock ? "border-destructive focus-visible:ring-destructive/30" : ""}
+          />
+          {fieldErrors.stock && (
+            <p className="text-[11px] font-medium text-destructive">{fieldErrors.stock[0]}</p>
           )}
         </div>
 

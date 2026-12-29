@@ -16,6 +16,12 @@ export const productSchema = z.object({
     .int("قیمت باید عدد صحیح باشد")
     .positive("قیمت باید بیشتر از صفر باشد"),
 
+  stock: z
+    .number({ message: "موجودی باید عدد باشد" })
+    .int("موجودی باید عدد صحیح باشد")
+    .min(0, "موجودی نمی‌تواند منفی باشد")
+    .optional(),
+
   image: z.string().optional(),
 });
 
