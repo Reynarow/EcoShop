@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "make-admin": "node scripts/make-admin.js",
-    "seed-products": "node scripts/seed-products.js"
+    "seed-products": "node scripts/seed-products.js",
+    "test": "node --test lib/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

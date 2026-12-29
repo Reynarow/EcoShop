@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, getFinalPrice } from "@/lib/utils";
 
 export type AdminProduct = {
   id: number;
@@ -24,6 +24,7 @@ export type AdminProduct = {
   description: string | null;
   price: number;
   stock: number;
+  discountPercent: number;
   image: string | null;
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -50,6 +51,7 @@ function ProductFormInner({
   const [name, setName] = useState(productToEdit?.name || "");
   const [price, setPrice] = useState(productToEdit?.price ? String(productToEdit.price) : "");
   const [stock, setStock] = useState(String(productToEdit?.stock ?? 0));
+  const [discountPercent, setDiscountPercent] = useState(String(productToEdit?.discountPercent ?? 0));
   const [description, setDescription] = useState(productToEdit?.description || "");
   const [image, setImage] = useState(productToEdit?.image || "");
 
@@ -170,6 +172,12 @@ function ProductFormInner({
       return;
     }
 
+    const numericDiscount = discountPercent === "" ? 0 : Number(discountPercent);
+    if (!Number.isInteger(numericDiscount) || numericDiscount < 0 || numericDiscount > 90) {
+      setFieldErrors({ discountPercent: ["درصد تخفیف باید عددی صحیح بین ۰ تا ۹۰ باشد"] });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -177,12 +185,14 @@ function ProductFormInner({
         name: string;
         price: number;
         stock: number;
+        discountPercent: number;
         description?: string;
         image?: string;
       } = {
         name: trimmedName,
         price: numericPrice,
         stock: numericStock,
+        discountPercent: numericDiscount,
       };
 
       if (description.trim()) {
@@ -327,6 +337,33 @@ function ProductFormInner({
           />
           {fieldErrors.stock && (
             <p className="text-[11px] font-medium text-destructive">{fieldErrors.stock[0]}</p>
+          )}
+        </div>
+
+        {/* تخفیف کالا */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="product-discount" className="text-xs font-semibold text-foreground">
+              درصد تخفیف (۰ = بدون تخفیف)
+            </Label>
+            {Number(discountPercent) > 0 && Number(price) > 0 && (
+              <span className="text-[11px] font-bold text-rose-600">
+                قیمت نهایی: {formatPrice(getFinalPrice(Number(price), Number(discountPercent)))} تومان
+              </span>
+            )}
+          </div>
+          <Input
+            id="product-discount"
+            type="number"
+            min={0}
+            max={90}
+            value={discountPercent}
+            onChange={(e) => setDiscountPercent(e.target.value)}
+            disabled={isSubmitting}
+            className={fieldErrors.discountPercent ? "border-destructive focus-visible:ring-destructive/30" : ""}
+          />
+          {fieldErrors.discountPercent && (
+            <p className="text-[11px] font-medium text-destructive">{fieldErrors.discountPercent[0]}</p>
           )}
         </div>
 

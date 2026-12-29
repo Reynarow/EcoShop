@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { buttonVariants, Button } from "@/components/ui/button";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, getFinalPrice } from "@/lib/utils";
 import { useCartStore } from "@/stores/cart-store";
 
 export type Product = {
@@ -21,6 +21,7 @@ export type Product = {
   description?: string | null;
   price: number;
   stock: number;
+  discountPercent: number;
   image?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -42,12 +43,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const [isAdded, setIsAdded] = useState(false);
   const outOfStock = product.stock <= 0;
+  const finalPrice = getFinalPrice(product.price, product.discountPercent);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    addItem(product, 1);
+    addItem({ ...product, price: finalPrice }, 1);
     setIsAdded(true);
 
     setTimeout(() => {
@@ -76,6 +78,12 @@ export default function ProductCard({ product }: ProductCardProps) {
                 بدون تصویر
               </span>
             </div>
+          )}
+
+          {product.discountPercent > 0 && (
+            <span className="absolute top-2.5 left-2.5 z-10 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-black text-white shadow-xs">
+              ٪{product.discountPercent.toLocaleString("fa-IR")}
+            </span>
           )}
 
           {/* بج ویژگی‌های کالا (ارسال رایگان / ضمانت) */}
@@ -126,9 +134,12 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="mt-3 border-t border-border/50 pt-3">
         <div className="flex items-baseline justify-between mb-3">
           <span className="text-[11px] font-medium text-muted-foreground">قیمت:</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-base font-black text-foreground">
-              {formatPrice(product.price)}
+          <div className="flex items-baseline gap-1 flex-wrap justify-end">
+            {product.discountPercent > 0 && (
+              <del className="text-[11px] text-muted-foreground">{formatPrice(product.price)}</del>
+            )}
+            <span className={`text-base font-black ${product.discountPercent > 0 ? "text-rose-600" : "text-foreground"}`}>
+              {formatPrice(finalPrice)}
             </span>
             <span className="text-[11px] font-semibold text-muted-foreground">
               تومان

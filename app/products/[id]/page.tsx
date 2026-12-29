@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, getFinalPrice } from "@/lib/utils";
 import AddToCartButton from "@/components/cart/add-to-cart-button";
 import ProductCard from "@/components/products/product-card";
 import ProductReviews, { type ProductReviewItem } from "@/components/products/product-reviews";
@@ -212,9 +212,17 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/50 pb-4">
               <div className="space-y-1">
                 <span className="text-xs font-medium text-muted-foreground">قیمت مصرف‌کننده:</span>
+                {product.discountPercent > 0 && (
+                  <div className="flex items-center gap-2">
+                    <del className="text-sm text-muted-foreground">{formatPrice(product.price)}</del>
+                    <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-black text-white">
+                      ٪{product.discountPercent.toLocaleString("fa-IR")} تخفیف
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-foreground">
-                    {formatPrice(product.price)}
+                  <span className={`text-3xl font-black ${product.discountPercent > 0 ? "text-rose-600" : "text-foreground"}`}>
+                    {formatPrice(getFinalPrice(product.price, product.discountPercent))}
                   </span>
                   <span className="text-sm font-bold text-muted-foreground">
                     تومان
@@ -246,7 +254,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             {/* کنترل تعداد و دکمه خرید */}
             <div className="pt-2">
-              <AddToCartButton product={product} stock={product.stock} />
+              <AddToCartButton
+                product={{ ...product, price: getFinalPrice(product.price, product.discountPercent) }}
+                stock={product.stock}
+              />
               {product.stock > 0 && product.stock <= 5 && (
                 <p className="mt-2 text-xs font-bold text-amber-600">
                   تنها {product.stock.toLocaleString("fa-IR")} عدد در انبار باقی مانده است

@@ -62,3 +62,18 @@ export function getOrderStatusInfo(status: string) {
 
 /** کالاهایی با موجودی کمتر یا مساوی این عدد «رو به اتمام» حساب می‌شوند */
 export const LOW_STOCK_THRESHOLD = 5;
+
+/**
+ * قیمت نهایی کالا پس از تخفیف درصدی، گرد شده به نزدیک‌ترین هزار تومان
+ */
+export function getFinalPrice(price: number, discountPercent = 0): number {
+  if (discountPercent <= 0) return price;
+  return Math.round((price * (100 - discountPercent)) / 100 / 1000) * 1000;
+}
+
+/**
+ * مبلغ تخفیف کد تخفیف روی جمع سبد، رو به پایین گرد می‌شود
+ */
+export function getCodeDiscountAmount(total: number, percent: number): number {
+  return Math.floor((total * percent) / 100);
+}

@@ -14,12 +14,13 @@ import {
   Loader2, 
   ArrowRight,
   Truck,
-  CreditCard
+  CreditCard,
+  X
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 import { useCartStore, useCartHydrated } from "@/stores/cart-store";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, getCodeDiscountAmount } from "@/lib/utils";
 import { createOrderSchema } from "@/lib/validations/order";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,12 @@ export default function CheckoutPage() {
   const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string[] }>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // کد تخفیف: فقط پیش‌نمایش؛ مبلغ نهایی را سرور هنگام ثبت سفارش محاسبه می‌کند
+  const [codeInput, setCodeInput] = useState("");
+  const [appliedCode, setAppliedCode] = useState<{ code: string; percent: number } | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [isApplyingCode, setIsApplyingCode] = useState(false);
 
   // وضعیت موفقیت سفارش
   const [createdOrder, setCreatedOrder] = useState<{
@@ -151,6 +158,34 @@ export default function CheckoutPage() {
     );
   }
 
+  const handleApplyCode = async () => {
+    const code = codeInput.trim();
+    if (!code || isApplyingCode) return;
+    setIsApplyingCode(true);
+    setCodeError(null);
+    try {
+      const res = await fetch("/api/discounts/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAppliedCode(null);
+        setCodeError(data.error || "کد تخفیف نامعتبر است");
+        return;
+      }
+      setAppliedCode(data);
+    } catch {
+      setCodeError("خطای ارتباط با سرور");
+    } finally {
+      setIsApplyingCode(false);
+    }
+  };
+
+  const subtotal = getTotalPrice();
+  const codeDiscount = appliedCode ? getCodeDiscountAmount(subtotal, appliedCode.percent) : 0;
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -168,6 +203,7 @@ export default function CheckoutPage() {
       phone,
       address,
       postalCode,
+      ...(appliedCode ? { discountCode: appliedCode.code } : {}),
     };
 
     const validation = createOrderSchema.safeParse(payload);
@@ -403,7 +439,69 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
+                {/* کد تخفیف */}
+                <div className="border-t border-border/60 pt-3 space-y-1.5">
+                  <Label htmlFor="discount-code" className="text-xs font-semibold">کد تخفیف</Label>
+                  {appliedCode ? (
+                    <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      <span dir="ltr" className="font-mono">{appliedCode.code}</span>
+                      <span>٪{appliedCode.percent.toLocaleString("fa-IR")} تخفیف</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCode(null);
+                          setCodeInput("");
+                        }}
+                        className="text-muted-foreground hover:text-destructive cursor-pointer"
+                        aria-label="حذف کد تخفیف"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Input
+                        id="discount-code"
+                        dir="ltr"
+                        value={codeInput}
+                        onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => {
+                          // Enter نباید فرم سفارش را ثبت کند
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleApplyCode();
+                          }
+                        }}
+                        placeholder="CODE"
+                        className="h-9 font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleApplyCode}
+                        disabled={isApplyingCode || !codeInput.trim()}
+                        className="h-9 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                      >
+                        {isApplyingCode ? <Loader2 className="size-4 animate-spin" /> : "اعمال"}
+                      </Button>
+                    </div>
+                  )}
+                  {codeError && <p className="text-[11px] font-medium text-destructive">{codeError}</p>}
+                </div>
+
                 <div className="border-t border-border/60 pt-3 space-y-2 text-xs">
+                  {codeDiscount > 0 && (
+                    <>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>جمع سبد خرید:</span>
+                        <span>{formatPrice(subtotal)} تومان</span>
+                      </div>
+                      <div className="flex justify-between text-rose-600 font-semibold">
+                        <span>تخفیف کد:</span>
+                        <span>− {formatPrice(codeDiscount)} تومان</span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between text-muted-foreground">
                     <span>هزینه بسته‌بندی و ارسال:</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold">رایگان</span>
@@ -412,7 +510,7 @@ export default function CheckoutPage() {
                   <div className="flex justify-between items-center text-sm font-bold text-foreground pt-2 border-t border-border/40">
                     <span>مبلغ قابل پرداخت:</span>
                     <span className="text-base font-extrabold text-primary">
-                      {formatPrice(getTotalPrice())} تومان
+                      {formatPrice(subtotal - codeDiscount)} تومان
                     </span>
                   </div>
                 </div>
