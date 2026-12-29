@@ -217,9 +217,18 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
           <div className="flex items-center justify-between text-muted-foreground">
             <span>مجموع اقلام ({totalItemsCount.toLocaleString("fa-IR")} کالا):</span>
             <span className="font-semibold text-foreground">
-              {formatPrice(order.totalPrice)} تومان
+              {formatPrice(order.totalPrice + order.discountAmount)} تومان
             </span>
           </div>
+
+          {order.discountAmount > 0 && (
+            <div className="flex items-center justify-between text-rose-600">
+              <span>
+                تخفیف کد <span dir="ltr" className="font-mono">{order.discountCode}</span>:
+              </span>
+              <span className="font-semibold">− {formatPrice(order.discountAmount)} تومان</span>
+            </div>
+          )}
 
           <div className="flex items-center justify-between text-muted-foreground">
             <span>هزینه ارسال پستی:</span>

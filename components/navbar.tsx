@@ -19,13 +19,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import HeaderCartButton from "@/components/cart/header-cart-button";
 import UserMenu from "@/components/auth/user-menu";
 import { authClient } from "@/lib/auth-client";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, getFinalPrice } from "@/lib/utils";
 
 interface SearchProduct {
   id: number;
   name: string;
   description?: string | null;
   price: number;
+  discountPercent: number;
   image?: string | null;
 }
 
@@ -298,7 +299,7 @@ export default function Navbar() {
                             {product.name}
                           </p>
                           <p className="text-[11px] font-semibold text-muted-foreground">
-                            {formatPrice(product.price)} تومان
+                            {formatPrice(getFinalPrice(product.price, product.discountPercent))} تومان
                           </p>
                         </div>
 
@@ -357,7 +358,7 @@ export default function Navbar() {
                           {product.name}
                         </span>
                         <span className="shrink-0 text-[11px] text-primary font-semibold">
-                          {formatPrice(product.price)} تومان
+                          {formatPrice(getFinalPrice(product.price, product.discountPercent))} تومان
                         </span>
                       </button>
                     ))

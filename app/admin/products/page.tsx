@@ -438,6 +438,11 @@ export default function AdminProductsPage() {
                           {formatPrice(product.price)}
                         </span>{" "}
                         <span className="text-xs text-muted-foreground">تومان</span>
+                        {product.discountPercent > 0 && (
+                          <span className="mr-1.5 rounded-full bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+                            ٪{product.discountPercent.toLocaleString("fa-IR")} تخفیف
+                          </span>
+                        )}
                       </td>
 
                       {/* موجودی */}
@@ -534,6 +539,9 @@ export default function AdminProductsPage() {
                       )}
                       <div className="mt-2 text-xs font-semibold text-primary">
                         {formatPrice(product.price)} تومان
+                        {product.discountPercent > 0 && (
+                          <span className="mr-1.5 text-rose-600">٪{product.discountPercent.toLocaleString("fa-IR")} تخفیف</span>
+                        )}
                         <span className={product.stock > 0 ? "mr-2 text-muted-foreground" : "mr-2 text-destructive"}>
                           · {product.stock > 0 ? `موجودی ${product.stock.toLocaleString("fa-IR")}` : "ناموجود"}
                         </span>

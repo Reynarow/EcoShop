@@ -50,6 +50,8 @@ export const createOrderSchema = z.object({
     .string({ message: "کد پستی الزامی است" })
     .trim()
     .regex(/^[0-9]{10}$/, "کد پستی باید دقیقاً یک عدد ۱۰ رقمی باشد"),
+
+  discountCode: z.string().trim().toUpperCase().max(30).optional(),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

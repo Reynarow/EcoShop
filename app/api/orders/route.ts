@@ -2,12 +2,18 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyApiAuth } from "@/lib/session";
 import { createOrderSchema } from "@/lib/validations/order";
+import { usableDiscountCodeWhere } from "@/lib/discount";
+import { getFinalPrice, getCodeDiscountAmount } from "@/lib/utils";
 
 class OutOfStockError extends Error {
   constructor(public productName: string) {
     super(`Out of stock: ${productName}`);
   }
 }
+
+class DiscountCodeUnavailableError extends Error {}
+
+const INVALID_CODE_MESSAGE = "کد تخفیف نامعتبر، منقضی یا به سقف استفاده رسیده است.";
 
 /**
  * GET /api/orders
@@ -86,7 +92,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { items, customerName, phone, address, postalCode } = validation.data;
+  const { items, customerName, phone, address, postalCode, discountCode } = validation.data;
 
   // ۳. استخراج شناسه‌های محصولات و استعلام از دیتابیس
   const productIds = items.map((item) => item.productId);
@@ -117,7 +123,7 @@ export async function POST(request: Request) {
     let calculatedTotalPrice = 0;
     const orderItemsSnapshot = items.map((item) => {
       const dbProduct = productMap.get(item.productId)!;
-      const unitPrice = dbProduct.price;
+      const unitPrice = getFinalPrice(dbProduct.price, dbProduct.discountPercent);
       const subtotal = unitPrice * item.quantity;
       calculatedTotalPrice += subtotal;
 
@@ -130,6 +136,15 @@ export async function POST(request: Request) {
         subtotal,
       };
     });
+
+    // اعمال کد تخفیف روی جمع سبد (مصرف قطعی کد داخل تراکنش انجام می‌شود)
+    const code = discountCode
+      ? await prisma.discountCode.findFirst({ where: usableDiscountCodeWhere(discountCode) })
+      : null;
+    if (discountCode && !code) {
+      return NextResponse.json({ error: INVALID_CODE_MESSAGE }, { status: 400 });
+    }
+    const discountAmount = code ? getCodeDiscountAmount(calculatedTotalPrice, code.percent) : 0;
 
     // ۶. اجرای تراکنش اتمیک (Prisma Transaction) برای ذخیره همزمان Order و OrderItemها
     const createdOrder = await prisma.$transaction(async (tx) => {
@@ -144,10 +159,21 @@ export async function POST(request: Request) {
         }
       }
 
+      if (code) {
+        // مصرف اتمیک کد: اگر هم‌زمان به سقف رسیده یا غیرفعال شده باشد، تراکنش لغو می‌شود
+        const { count } = await tx.discountCode.updateMany({
+          where: { id: code.id, ...usableDiscountCodeWhere(code.code) },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (count === 0) throw new DiscountCodeUnavailableError();
+      }
+
       return await tx.order.create({
         data: {
           userId: user.id, // استفاده از شناسه نشست سرور (نه داده ارسالی کلاینت)
-          totalPrice: calculatedTotalPrice, // قیمت محاسبه‌شده دقیق سمت سرور
+          totalPrice: calculatedTotalPrice - discountAmount, // قیمت محاسبه‌شده دقیق سمت سرور
+          discountCode: code?.code ?? null,
+          discountAmount,
           customerName,
           phone,
           address,
@@ -171,6 +197,9 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof DiscountCodeUnavailableError) {
+      return NextResponse.json({ error: INVALID_CODE_MESSAGE }, { status: 409 });
+    }
     if (error instanceof OutOfStockError) {
       return NextResponse.json(
         { error: `موجودی کالای «${error.productName}» کافی نیست. لطفاً تعداد را در سبد خرید کم کنید.` },

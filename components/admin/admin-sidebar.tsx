@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShoppingCart, Package, Store, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, Package, Store, ShieldCheck, TicketPercent } from "lucide-react";
 
 type AdminSidebarProps = {
   adminName: string;
@@ -20,6 +20,7 @@ export default function AdminSidebar({ adminName, pendingOrders, lowStockProduct
     { href: "/admin", label: "داشبورد", icon: LayoutDashboard, badge: 0, badgeTitle: "" },
     { href: "/admin/orders", label: "سفارش‌ها", icon: ShoppingCart, badge: pendingOrders, badgeTitle: "سفارش در انتظار" },
     { href: "/admin/products", label: "محصولات", icon: Package, badge: lowStockProducts, badgeTitle: "کالای رو به اتمام" },
+    { href: "/admin/discounts", label: "کدهای تخفیف", icon: TicketPercent, badge: 0, badgeTitle: "" },
   ];
 
   return (

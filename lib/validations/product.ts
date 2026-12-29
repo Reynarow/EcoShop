@@ -22,6 +22,13 @@ export const productSchema = z.object({
     .min(0, "موجودی نمی‌تواند منفی باشد")
     .optional(),
 
+  discountPercent: z
+    .number({ message: "درصد تخفیف باید عدد باشد" })
+    .int("درصد تخفیف باید عدد صحیح باشد")
+    .min(0, "درصد تخفیف نمی‌تواند منفی باشد")
+    .max(90, "حداکثر تخفیف مجاز ۹۰ درصد است")
+    .optional(),
+
   image: z.string().optional(),
 });
 

@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ProductCard, { type Product } from "@/components/products/product-card";
+import { getFinalPrice } from "@/lib/utils";
 
 type SortOption = "newest" | "price-asc" | "price-desc" | "popular";
 
@@ -22,6 +23,7 @@ interface ProductsCatalogProps {
 
 const CATEGORY_TAGS = [
   { id: "all", label: "همه کالاها" },
+  { id: "discount", label: "تخفیف‌دارها" },
   { id: "mobile", label: "موبایل و تبلت", match: ["samsung", "iphone", "xiaomi", "ipad", "گوشی", "موبایل", "تبلت"] },
   { id: "laptop", label: "لپ‌تاپ و کامپیوتر", match: ["macbook", "laptop", "asus", "لپ‌تاپ", "کامپیوتر"] },
   { id: "audio", label: "هدفون و صوتی", match: ["airpods", "headphone", "speaker", "هدفون", "اسپیکر", "هندزفری", "ایرپاد"] },
@@ -47,7 +49,9 @@ export default function ProductsCatalog({ products }: ProductsCatalogProps) {
 
       // فیلتر دسته‌بندی
       let matchesCategory = true;
-      if (selectedCategory !== "all") {
+      if (selectedCategory === "discount") {
+        matchesCategory = product.discountPercent > 0;
+      } else if (selectedCategory !== "all") {
         const cat = CATEGORY_TAGS.find((c) => c.id === selectedCategory);
         if (cat && cat.match) {
           const text = `${product.name} ${product.description || ""}`.toLowerCase();
@@ -64,9 +68,9 @@ export default function ProductsCatalog({ products }: ProductsCatalogProps) {
     const list = [...filteredProducts];
     switch (sortBy) {
       case "price-asc":
-        return list.sort((a, b) => a.price - b.price);
+        return list.sort((a, b) => getFinalPrice(a.price, a.discountPercent) - getFinalPrice(b.price, b.discountPercent));
       case "price-desc":
-        return list.sort((a, b) => b.price - a.price);
+        return list.sort((a, b) => getFinalPrice(b.price, b.discountPercent) - getFinalPrice(a.price, a.discountPercent));
       case "popular":
         return list.sort((a, b) => b.name.length - a.name.length);
       case "newest":

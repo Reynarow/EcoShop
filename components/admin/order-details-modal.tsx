@@ -33,6 +33,8 @@ export interface AdminOrder {
   phone: string;
   address: string;
   postalCode: string;
+  discountCode: string | null;
+  discountAmount: number;
   createdAt: string;
   updatedAt: string;
   items: AdminOrderItem[];
@@ -229,6 +231,12 @@ export default function OrderDetailsModal({
               {formatPrice(order.totalPrice)}{" "}
               <span className="text-xs font-semibold text-muted-foreground">تومان</span>
             </div>
+            {order.discountAmount > 0 && (
+              <span className="text-[11px] font-semibold text-rose-600">
+                شامل {formatPrice(order.discountAmount)} تومان تخفیف با کد{" "}
+                <span dir="ltr" className="font-mono">{order.discountCode}</span>
+              </span>
+            )}
           </div>
 
           <Button

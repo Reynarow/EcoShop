@@ -143,6 +143,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           : { count: 0 };
 
       if (justCancelled === 1) {
+        if (existing.discountCode) {
+          // سهم استفاده از کد تخفیف به کد برمی‌گردد
+          await tx.discountCode.updateMany({
+            where: { code: existing.discountCode, usedCount: { gt: 0 } },
+            data: { usedCount: { decrement: 1 } },
+          });
+        }
         for (const item of existing.items) {
           if (item.productId === null) continue; // محصول حذف شده است
           await tx.product.updateMany({
