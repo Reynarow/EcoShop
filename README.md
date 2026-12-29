@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# فروشگاه اینترنتی (E-Shop)
 
-## Getting Started
+فروشگاه اینترنتی فارسی و راست‌چین، ساخته‌شده با Next.js. بخش مشتری و پنل مدیریت هر دو را دارد.
 
-First, run the development server:
+## امکانات
+
+**مشتری**
+- کاتالوگ محصولات با جستجوی زنده، فیلتر دسته‌بندی و مرتب‌سازی
+- نوار افقی جدیدترین محصولات (مناسب موبایل)
+- جستجوی زنده در نوار بالا
+- عضویت در باشگاه مشتریان با ارسال ایمیل خوش‌آمدگویی
+- صفحه جزئیات محصول، محصولات مرتبط، و ثبت نظر و امتیاز
+- سبد خرید ماندگار (در localStorage)
+- ثبت سفارش با قیمت‌گذاری و کنترل موجودی انبار در سمت سرور
+- ثبت‌نام و ورود با ایمیل و کد تأیید شش‌رقمی (OTP)
+- پیگیری سفارش‌ها در `/account/orders`
+- حالت تاریک و روشن
+
+**مدیر (`/admin`)**
+- داشبورد تحلیلی: نمودار فروش، وضعیت سفارش‌ها و پرفروش‌ترین کالاها
+- مدیریت محصولات: افزودن، ویرایش و حذف، آپلود تصویر و تعیین موجودی
+- مدیریت سفارش‌ها و تغییر وضعیت آن‌ها (با لغو سفارش، موجودی کالاها به انبار برمی‌گردد)
+
+## فناوری‌ها
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Prisma 7 + PostgreSQL · Better Auth · Zustand · Zod · Nodemailer
+
+## راه‌اندازی
+
+پیش‌نیازها: Node.js 20 یا بالاتر، و یک دیتابیس PostgreSQL (مثلاً Neon).
 
 ```bash
+npm install
+cp .env.example .env        # سپس مقادیر را پر کنید
+npx prisma migrate deploy   # ساخت جداول دیتابیس
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+سایت روی http://localhost:3000 بالا می‌آید.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### متغیرهای محیطی (`.env`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| متغیر | توضیح |
+|---|---|
+| `DATABASE_URL` | آدرس اتصال PostgreSQL |
+| `BETTER_AUTH_SECRET` | یک رشته تصادفی و طولانی، مثلاً خروجی `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` / `NEXT_PUBLIC_BETTER_AUTH_URL` | آدرس سایت، مثلاً `http://localhost:3000` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | تنظیمات ایمیل برای ارسال کد تأیید و ایمیل باشگاه مشتریان |
 
-## Learn More
+### ساخت حساب مدیر
 
-To learn more about Next.js, take a look at the following resources:
+ابتدا از طریق سایت ثبت‌نام کنید، سپس:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run make-admin -- your@email.com
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## اسکریپت‌ها
 
-## Deploy on Vercel
+| دستور | کار |
+|---|---|
+| `npm run dev` | اجرای سرور توسعه |
+| `npm run build` | ساخت Prisma Client و بیلد نسخه production |
+| `npm start` | اجرای نسخه بیلدشده |
+| `npm run lint` | بررسی کد با ESLint |
+| `npm run make-admin -- <email>` | تبدیل یک کاربر به مدیر |
+| `npm run seed-products` | افزودن محصولات نمونه (محصول تکراری اضافه نمی‌شود) |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## ساختار پروژه
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/            صفحه‌ها و API routeها (App Router)
+  api/          products، orders، reviews، upload، auth
+  admin/        پنل مدیریت
+components/     کامپوننت‌های رابط کاربری (home، products، cart، admin، ui)
+lib/            اتصال Prisma، احراز هویت، ایمیل، آپلود و اسکیماهای Zod
+prisma/         اسکیما و migrationهای دیتابیس
+stores/         استور سبد خرید (Zustand)
+public/uploads/ تصاویر آپلودشده محصولات
+```
+
+## نکات
+
+- قیمت‌ها به تومان و به‌صورت عدد صحیح ذخیره می‌شوند.
+- قیمت و موجودی همیشه در سرور از دیتابیس خوانده می‌شود و به مقادیری که مرورگر می‌فرستد اعتماد نمی‌شود.
+- تصاویر روی دیسک سرور (`public/uploads`) ذخیره می‌شوند. روی هاست‌های serverless مثل Vercel، این فایل‌ها ماندگار نیستند.
+- درگاه پرداخت آنلاین هنوز وصل نشده و سفارش‌ها با وضعیت «در انتظار» ثبت می‌شوند.

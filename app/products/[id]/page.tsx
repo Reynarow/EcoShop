@@ -246,7 +246,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             {/* کنترل تعداد و دکمه خرید */}
             <div className="pt-2">
-              <AddToCartButton product={product} />
+              <AddToCartButton product={product} stock={product.stock} />
+              {product.stock > 0 && product.stock <= 5 && (
+                <p className="mt-2 text-xs font-bold text-amber-600">
+                  تنها {product.stock.toLocaleString("fa-IR")} عدد در انبار باقی مانده است
+                </p>
+              )}
             </div>
           </div>
 

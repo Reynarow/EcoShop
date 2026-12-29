@@ -8,9 +8,10 @@ import { useCartStore, type CartProduct } from "@/stores/cart-store";
 
 type AddToCartButtonProps = {
   product: CartProduct;
+  stock: number;
 };
 
-export default function AddToCartButton({ product }: AddToCartButtonProps) {
+export default function AddToCartButton({ product, stock }: AddToCartButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
@@ -39,6 +40,14 @@ export default function AddToCartButton({ product }: AddToCartButtonProps) {
     }, 4500);
   };
 
+  if (stock <= 0) {
+    return (
+      <Button type="button" size="lg" disabled className="w-full rounded-2xl text-base font-bold py-6">
+        ناموجود
+      </Button>
+    );
+  }
+
   return (
     <div className="relative w-full space-y-3">
       <div className="flex items-center gap-3">
@@ -46,7 +55,7 @@ export default function AddToCartButton({ product }: AddToCartButtonProps) {
         <div className="flex items-center rounded-2xl border border-border/80 bg-muted/40 p-1 shrink-0">
           <button
             type="button"
-            onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+            onClick={() => setQuantity((q) => Math.min(10, stock, q + 1))}
             className="flex size-9 items-center justify-center rounded-xl bg-background text-foreground shadow-xs transition hover:bg-primary hover:text-primary-foreground cursor-pointer"
             title="افزایش تعداد"
             aria-label="افزایش تعداد"
@@ -54,7 +63,7 @@ export default function AddToCartButton({ product }: AddToCartButtonProps) {
             <Plus className="size-4" />
           </button>
 
-          <span className="w-10 text-center text-sm font-bold text-foreground">
+          <span className="w-10 text-center text-sm font-bold text-foreground" aria-live="polite">
             {quantity.toLocaleString("fa-IR")}
           </span>
 

@@ -14,10 +14,10 @@ export const auth = betterAuth({
     "abbfdfcbdf5b7ef202f96e3fe38716f34df74273b5346f44f76c0e162f258e67",
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
   trustedOrigins: [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:3005",
-    "http://127.0.0.1:3005",
+    // در توسعه، اگر پورت ۳۰۰۰ اشغال باشد Next روی ۳۰۰۱ و ... بالا می‌آید؛ هر پورت لوکال مجاز است
+    ...(process.env.NODE_ENV !== "production"
+      ? ["http://localhost:*", "http://127.0.0.1:*"]
+      : []),
     ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
   ],
   emailAndPassword: {

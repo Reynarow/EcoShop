@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -18,7 +19,6 @@ import {
   ChevronRight,
   ChevronLeft,
   RotateCw,
-  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,7 @@ import DeleteConfirmModal from "@/components/admin/delete-confirm-modal";
 const ITEMS_PER_PAGE = 8;
 
 export default function AdminProductsPage() {
+  const router = useRouter();
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -141,12 +142,11 @@ export default function AdminProductsPage() {
   const handleActionSuccess = (message: string) => {
     setNotification({ type: "success", message });
     handleRefresh();
+    router.refresh(); // به‌روزرسانی شمارنده کالاهای رو به اتمام در منوی کناری
   };
 
   return (
-    <main className="container mx-auto px-4 py-8 md:py-12 max-w-7xl">
-      {/* اعلان هشدار امنیتی آزمایشی بودن پنل */}
-      
+    <main>
 
       {/* اعلان پیام‌های موفقیت یا خطا */}
       {notification && (
@@ -176,30 +176,6 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* تب‌های جابجایی بین بخش‌های پنل مدیریت */}
-      <div className="flex items-center gap-2 border-b border-border/60 pb-3 mb-6">
-        <Link
-          href="/admin"
-          className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1.5"
-        >
-          <TrendingUp className="size-3.5" />
-          <span>داشبورد و آمار</span>
-        </Link>
-        <Link
-          href="/admin/products"
-          className="rounded-xl bg-primary/10 px-4 py-2 text-xs font-bold text-primary flex items-center gap-1.5"
-        >
-          <Package className="size-3.5" />
-          <span>مدیریت محصولات</span>
-        </Link>
-        <Link
-          href="/admin/orders"
-          className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1.5"
-        >
-          <Layers className="size-3.5" />
-          <span>مدیریت سفارشات</span>
-        </Link>
-      </div>
 
       {/* هدر صفحه و دکمه افزودن */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center border-b border-border/60 pb-6">
@@ -407,6 +383,7 @@ export default function AdminProductsPage() {
                   <th className="py-3.5 px-4">تصویر</th>
                   <th className="py-3.5 px-4">نام محصول</th>
                   <th className="py-3.5 px-4">قیمت</th>
+                  <th className="py-3.5 px-4">موجودی</th>
                   <th className="py-3.5 px-4">تاریخ ثبت</th>
                   <th className="py-3.5 px-4 text-center">عملیات</th>
                 </tr>
@@ -461,6 +438,15 @@ export default function AdminProductsPage() {
                           {formatPrice(product.price)}
                         </span>{" "}
                         <span className="text-xs text-muted-foreground">تومان</span>
+                      </td>
+
+                      {/* موجودی */}
+                      <td className="py-3 px-4 whitespace-nowrap text-xs font-bold">
+                        {product.stock > 0 ? (
+                          <span className="text-foreground">{product.stock.toLocaleString("fa-IR")} عدد</span>
+                        ) : (
+                          <span className="text-destructive">ناموجود</span>
+                        )}
                       </td>
 
                       {/* تاریخ */}
@@ -548,6 +534,9 @@ export default function AdminProductsPage() {
                       )}
                       <div className="mt-2 text-xs font-semibold text-primary">
                         {formatPrice(product.price)} تومان
+                        <span className={product.stock > 0 ? "mr-2 text-muted-foreground" : "mr-2 text-destructive"}>
+                          · {product.stock > 0 ? `موجودی ${product.stock.toLocaleString("fa-IR")}` : "ناموجود"}
+                        </span>
                       </div>
                     </div>
                   </div>

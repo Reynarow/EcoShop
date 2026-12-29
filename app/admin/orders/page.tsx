@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Package,
@@ -86,6 +86,8 @@ export default function AdminOrdersPage() {
     }
   }, [notification]);
 
+  const router = useRouter();
+
   const handleRefresh = () => {
     setIsLoading(true);
     setRefreshKey((k) => k + 1);
@@ -109,7 +111,9 @@ export default function AdminOrdersPage() {
         throw new Error(errorData?.error || "خطا در به‌روزرسانی وضعیت سفارش");
       }
 
-      const updatedOrder: AdminOrder = await res.json();
+      // پاسخ API به شکل { message, order } است
+      const { order: updatedOrder }: { order: AdminOrder } = await res.json();
+      router.refresh(); // به‌روزرسانی شمارنده سفارش‌های در انتظار در منوی کناری
 
       // به‌روزرسانی لیست سفارش‌ها در کلاینت
       setOrders((prev) =>
@@ -180,7 +184,7 @@ export default function AdminOrdersPage() {
   }, [orders]);
 
   return (
-    <main className="container mx-auto px-4 py-8 md:py-12 max-w-7xl">
+    <main>
       {/* اعلان‌های موفقیت یا خطا */}
       {notification && (
         <div
@@ -200,30 +204,6 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* تب‌های جابجایی بین بخش‌های پنل مدیریت */}
-      <div className="flex items-center gap-2 border-b border-border/60 pb-3 mb-6">
-        <Link
-          href="/admin"
-          className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1.5"
-        >
-          <TrendingUp className="size-3.5" />
-          <span>داشبورد و آمار</span>
-        </Link>
-        <Link
-          href="/admin/products"
-          className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1.5"
-        >
-          <Package className="size-3.5" />
-          <span>مدیریت محصولات</span>
-        </Link>
-        <Link
-          href="/admin/orders"
-          className="rounded-xl bg-primary/10 px-4 py-2 text-xs font-bold text-primary flex items-center gap-1.5"
-        >
-          <Clock className="size-3.5" />
-          <span>مدیریت سفارشات</span>
-        </Link>
-      </div>
 
       {/* هدر صفحه و دکمه تازه‌سازی */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-6 mb-8">

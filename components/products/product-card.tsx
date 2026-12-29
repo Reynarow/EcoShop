@@ -8,7 +8,6 @@ import {
   Eye,
   ShoppingCart,
   Check,
-  Star,
   Truck,
   ShieldCheck,
 } from "lucide-react";
@@ -21,6 +20,7 @@ export type Product = {
   name: string;
   description?: string | null;
   price: number;
+  stock: number;
   image?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -41,6 +41,7 @@ type ProductCardProps = {
 export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const [isAdded, setIsAdded] = useState(false);
+  const outOfStock = product.stock <= 0;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -55,7 +56,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/70 bg-card p-3.5 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5">
+    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-border/70 bg-card p-3.5 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5">
       <div>
         {/* بخش بالای کارت: تصویر، بج‌های ویژه و اقدامات سریع */}
         <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted/30 border border-border/40">
@@ -83,12 +84,6 @@ export default function ProductCard({ product }: ProductCardProps) {
               <Truck className="size-3" />
               <span>ارسال رایگان</span>
             </span>
-          </div>
-
-          {/* امتیاز ستاره‌ای در گوشه چپ */}
-          <div className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-bold text-amber-500 shadow-xs backdrop-blur-xs border border-border/50">
-            <Star className="size-3 fill-amber-400 text-amber-400" />
-            <span>۴.۸</span>
           </div>
 
           {/* دکمه پیش‌نمایش سریع روی تصویر در هاور */}
@@ -146,13 +141,16 @@ export default function ProductCard({ product }: ProductCardProps) {
           <Button
             type="button"
             onClick={handleQuickAdd}
+            disabled={outOfStock}
             className={`w-full rounded-xl text-xs font-bold gap-1.5 h-9 transition-all duration-300 cursor-pointer ${
               isAdded
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                 : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs hover:shadow-md"
             }`}
           >
-            {isAdded ? (
+            {outOfStock ? (
+              <span>ناموجود</span>
+            ) : isAdded ? (
               <>
                 <Check className="size-4 animate-in zoom-in duration-200" />
                 <span>به سبد اضافه شد</span>

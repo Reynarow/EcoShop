@@ -1,6 +1,7 @@
-import { Sparkles, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import ProductsCatalog from "@/components/home/products-catalog";
+import NewProductsStrip from "@/components/home/new-products-strip";
 import type { Product } from "@/components/products/product-card";
 
 /**
@@ -40,6 +41,22 @@ export function ProductsSectionSkeleton() {
 }
 
 /**
+ * نوار افقی ۱۰ محصول جدید در بالای صفحه اصلی؛ در صورت خطا یا نبود کالا چیزی نمایش نمی‌دهد
+ */
+export async function NewProductsSection() {
+  let products: Product[] = [];
+  try {
+    products = await prisma.product.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    });
+  } catch (error) {
+    console.error("Failed to fetch new products strip:", error);
+  }
+  return products.length > 0 ? <NewProductsStrip products={products} /> : null;
+}
+
+/**
  * کامپوننت سروری بخش محصولات در صفحه اصلی
  * محصولات را مستقیماً از طریق پریزما از پایگاه داده دریافت می‌کند.
  */
@@ -63,7 +80,6 @@ export default async function ProductsSection() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-primary">
             <span className="size-2 rounded-full bg-primary" />
-            <Sparkles className="size-3.5" />
             <span>جدیدترین محصولات</span>
           </div>
           <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">

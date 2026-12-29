@@ -1,18 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, CheckCircle2, Send } from "lucide-react";
+import { Mail, CheckCircle2, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function Newsletter() {
   const [email, setEmail] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
-    setIsSubscribed(true);
+    if (!email || isSubmitting) return;
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "خطایی رخ داد. لطفاً دوباره تلاش کنید.");
+        return;
+      }
+      setIsSubscribed(true);
+    } catch {
+      setError("خطای ارتباط با سرور. لطفاً دوباره تلاش کنید.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -33,14 +54,16 @@ export default function Newsletter() {
         {isSubscribed ? (
           <div className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-emerald-500/10 px-5 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="size-5" />
-            <span>با تشکر! اشتراک شما با موفقیت ثبت شد.</span>
+            <span>عضویت شما ثبت شد! ایمیل خوش‌آمدگویی برایتان ارسال شد.</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
             <div className="relative flex-1">
               <Input
                 type="email"
-                placeholder="ایمیل یا شماره موبایل خود را وارد کنید..."
+                placeholder="ایمیل خود را وارد کنید..."
+                aria-label="ایمیل"
+                disabled={isSubmitting}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -49,12 +72,19 @@ export default function Newsletter() {
             </div>
             <Button
               type="submit"
+              disabled={isSubmitting}
               className="h-11 rounded-xl px-6 font-semibold shadow-xs cursor-pointer gap-2"
             >
               <span>عضویت</span>
-              <Send className="size-4" />
+              {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             </Button>
           </form>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-3 text-xs font-semibold text-destructive">
+            {error}
+          </p>
         )}
 
         <p className="mt-3 text-xs text-muted-foreground">

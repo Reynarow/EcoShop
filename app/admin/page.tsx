@@ -8,9 +8,11 @@ import {
   Clock,
   ArrowUpRight,
   TrendingUp,
+  AlertTriangle,
 } from "lucide-react";
 import { getAdminAnalytics } from "@/lib/admin-analytics";
-import { formatPrice, formatPersianDate, getOrderStatusInfo } from "@/lib/utils";
+import { prisma } from "@/lib/prisma";
+import { formatPrice, formatPersianDate, getOrderStatusInfo, LOW_STOCK_THRESHOLD } from "@/lib/utils";
 import StatCard from "@/components/admin/charts/stat-card";
 import SalesRevenueChart from "@/components/admin/charts/sales-revenue-chart";
 import OrderStatusDonutChart from "@/components/admin/charts/order-status-donut-chart";
@@ -21,10 +23,18 @@ export const metadata = {
 };
 
 export default async function AdminDashboardPage() {
-  const analytics = await getAdminAnalytics();
+  const [analytics, lowStock] = await Promise.all([
+    getAdminAnalytics(),
+    prisma.product.findMany({
+      where: { stock: { lte: LOW_STOCK_THRESHOLD } },
+      orderBy: { stock: "asc" },
+      select: { id: true, name: true, stock: true },
+      take: 8,
+    }),
+  ]);
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-8">
+    <div>
       {/* هدر صفحه و تب‌های راهبری */}
       <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div>
@@ -41,30 +51,6 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
 
-        {/* دکمه‌های ناوبری تب‌های ادمین */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin"
-            className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-xs"
-          >
-            <TrendingUp className="size-4" />
-            <span>داشبورد و آمار</span>
-          </Link>
-          <Link
-            href="/admin/orders"
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/80 bg-background px-3.5 text-xs font-semibold text-foreground shadow-xs transition hover:bg-muted"
-          >
-            <ShoppingCart className="size-4 text-muted-foreground" />
-            <span>مدیریت سفارشات</span>
-          </Link>
-          <Link
-            href="/admin/products"
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/80 bg-background px-3.5 text-xs font-semibold text-foreground shadow-xs transition hover:bg-muted"
-          >
-            <Package className="size-4 text-muted-foreground" />
-            <span>مدیریت محصولات</span>
-          </Link>
-        </div>
       </div>
 
       {/* ردیف کارت‌های آماری شاخص کلیدی (KPIs) */}
@@ -105,6 +91,49 @@ export default async function AdminDashboardPage() {
           color="purple"
         />
       </div>
+
+      {/* هشدار کالاهای رو به اتمام */}
+      {lowStock.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="size-4" />
+              </span>
+              <h3 className="text-base font-bold text-foreground">کالاهای رو به اتمام</h3>
+              <span className="text-xs text-muted-foreground">
+                (موجودی {LOW_STOCK_THRESHOLD.toLocaleString("fa-IR")} عدد یا کمتر)
+              </span>
+            </div>
+            <Link
+              href="/admin/products"
+              className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+            >
+              <span>مدیریت موجودی</span>
+              <ArrowUpRight className="size-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {lowStock.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-card px-3 py-2"
+              >
+                <span className="truncate text-xs font-semibold text-foreground">{p.name}</span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    p.stock === 0
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                  }`}
+                >
+                  {p.stock === 0 ? "ناموجود" : `${p.stock.toLocaleString("fa-IR")} عدد`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* بخش ردیف نمودارها: نمودار روند فروش + نمودار دونات وضعیت سفارشات */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -59,3 +59,6 @@ export function getOrderStatusInfo(status: string) {
   }
 }
 
+
+/** کالاهایی با موجودی کمتر یا مساوی این عدد «رو به اتمام» حساب می‌شوند */
+export const LOW_STOCK_THRESHOLD = 5;
